@@ -4,11 +4,17 @@ import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
 const source = await readFile(new URL("../app/gallery/harmonic-topography/harmonic-engine.ts", import.meta.url), "utf8");
+const labSource = await readFile(new URL("../app/gallery/harmonic-topography/harmonic-topography-lab.tsx", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const engine = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 const controls = { familiarity: .76, breakoutChance: .22, runChance: .58, tensionBias: .008, melodyDensity: 1 };
 const make = (seed = 1513) => new engine.CompositionEngine(seed, engine.createNodes(), structuredClone(engine.DEFAULT_ROUTES), structuredClone(engine.DEFAULT_PALETTES), controls);
+
+test("progression styling applies as soon as the selection changes", () => {
+  assert.match(labSource, /onChange=\{event => applyArchitecturePreset\(event\.target\.value\)\}/);
+  assert.doesNotMatch(labSource, />Load styling<\/button>/);
+});
 
 test("v24 contains the exact fixed local chord cycles", () => {
   const nodes = engine.createNodes();
